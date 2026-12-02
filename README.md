@@ -51,11 +51,23 @@ BOOKING_DELAY_MS=0
 - `BOOKING_DELAY_MS` is a development-only delay inserted immediately before the booking
   `INSERT`. It defaults to `0` (disabled). `1500` gives two browser tabs a wider race window.
 - `CORS_ORIGIN` is optional. When the frontend calls the API directly from another origin, set it
-  to that frontend URL, or a comma-separated list of allowed origins. Use `*` only for a public
-  demo. It is not needed when your host rewrites `/api` requests to the backend.
+  to that frontend origin, or a comma-separated list of allowed origins. Use the exact origin
+  without a path or trailing slash, for example `https://your-frontend.vercel.app`. Use `*` only
+  for a public demo. It is not needed when your host rewrites `/api` requests to the backend.
 - Shell environment variables take precedence over values in `.env`.
 
-See `backend/.env.example` for a copyable template.
+For a deployed frontend that calls the API directly, set `VITE_API_URL` in the frontend host and
+redeploy, because Vite bakes it into the build:
+
+```dotenv
+VITE_API_URL=https://your-backend.onrender.com
+```
+
+Do not add a trailing `/api`; the client already appends `/api/...`. Leave `VITE_API_URL` unset
+when using a same-origin rewrite. Only use `VITE_` variables for public values; never put
+`DATABASE_URL` or other secrets in a frontend environment variable.
+
+See `backend/.env.example` and `frontend/.env.example` for copyable templates.
 
 ### Initialize the database
 
