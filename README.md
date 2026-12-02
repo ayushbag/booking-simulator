@@ -1,7 +1,7 @@
 # CineSeat — Real-Time Movie Booking
 
 A full-stack cinema booking app and a command-line concurrency simulator, both backed by the
-existing `movie_booking` PostgreSQL database.
+existing `movie_booking` PostgreSQL schema (local PostgreSQL or Neon).
 
 The web app streams live seat availability, books one seat per request inside a dedicated
 PostgreSQL transaction, and lets two browser tabs race for the same seat. The database — not the
@@ -23,19 +23,24 @@ The original CLI simulator is still included and works against the same database
 
 - Node.js 20.19 or newer (Vite 8 requirement; tested on Node 24)
 - npm
-- PostgreSQL running with the existing `movie_booking` database and its six tables
+- PostgreSQL with the existing six-table `movie_booking` schema (local or Neon)
 - A database user that can read the tables and insert into `tickets`
 
 ## Environment
 
-Create `.env` in the project root:
+Create `.env` in the project root. Use a Neon connection string with `sslmode=require`, or a local
+PostgreSQL URL pointing to the same schema:
 
 ```dotenv
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/movie_booking
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 ```
 
-Optional backend settings can be added to the same root `.env`, or to `backend/.env` if you want
-backend-specific overrides:
+The root `DATABASE_URL` is used by both the web API and the CLI simulator. `backend/.env` can
+override `DATABASE_URL`, `PORT` and `BOOKING_DELAY_MS` for the API only; keep it in sync with the
+root URL if you use it. If you want to keep a local URL for reference, store it as
+`LOCAL_DATABASE_URL`; the app does not read that key.
+
+Optional backend settings can be added to the same root `.env`, or to `backend/.env`:
 
 ```dotenv
 PORT=3000
@@ -45,9 +50,25 @@ BOOKING_DELAY_MS=0
 - `PORT` defaults to `3000`.
 - `BOOKING_DELAY_MS` is a development-only delay inserted immediately before the booking
   `INSERT`. It defaults to `0` (disabled). `1500` gives two browser tabs a wider race window.
+- `CORS_ORIGIN` is optional. When the frontend calls the API directly from another origin, set it
+  to that frontend URL, or a comma-separated list of allowed origins. Use `*` only for a public
+  demo. It is not needed when your host rewrites `/api` requests to the backend.
 - Shell environment variables take precedence over values in `.env`.
 
 See `backend/.env.example` for a copyable template.
+
+### Initialize the database
+
+The app does not create schema objects. The repository includes `movie_booking.sql`, a dump of the
+six-table schema and reference data. Import it with psql 18:
+
+```bash
+psql "$DATABASE_URL" -f movie_booking.sql
+```
+
+That dump also contains historical tickets. For a clean demo, remove the `COPY public.tickets`
+block before importing and leave `tickets_ticket_id_seq` at its starting value. The partial unique
+index `unique_active_show_seat` is included in the dump and must be present.
 
 ## Install
 
@@ -251,6 +272,7 @@ booking-simulator/
 │   │   └── types.ts             # API response types
 │   ├── index.html
 │   └── vite.config.ts           # Port 5173 and /api proxy to port 3000
+├── movie_booking.sql            # Six-table schema and reference data dump
 ├── README.md
 ├── package.json
 └── tsconfig.json
@@ -359,15 +381,15 @@ npm run build
 
 Manual/API checks performed against the database during development:
 
-- All read endpoints return live rows from `movie_booking`.
+- All read endpoints return live rows from the configured database.
 - A first booking returns `201`; repeating the same show/seat returns the exact `409` message.
 - Two simultaneous bookings with `BOOKING_DELAY_MS=1500` produce one `201`, one `409`, and one
   committed ticket.
 - The UI shows the confirmation modal for the winner and the conflict message for the loser.
 - When another client books the seat selected in a browser tab, the two-second poll clears the
   selection, marks the seat booked, and shows a toast.
-- Test tickets created during verification were deleted; existing user-created ticket `15` was
-  left untouched.
+- Test tickets created during verification were deleted; the tickets table is empty and its
+  identity sequence is reset.
 
 ## Notes and limitations
 

@@ -36,10 +36,20 @@ function parseInteger(raw: string | undefined, name: string, fallback: number, m
   return value;
 }
 
+const parseOrigins = (raw: string | undefined): Set<string> =>
+  new Set(
+    (raw ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0),
+  );
+
 export const config = {
   port: parseInteger(process.env.PORT, 'PORT', 3000, 1, 65535),
   databaseUrl: process.env.DATABASE_URL ?? '',
   bookingDelayMs: parseInteger(process.env.BOOKING_DELAY_MS, 'BOOKING_DELAY_MS', 0, 0, 120_000),
+  allowedOrigins: parseOrigins(process.env.CORS_ORIGIN),
+  allowAnyOrigin: (process.env.CORS_ORIGIN ?? '').trim() === '*',
 };
 
 export function assertConfig(): void {

@@ -23,9 +23,9 @@ showsRouter.get('/:showId/seats', async (req, res, next) => {
               th.theatre_name,
               th.city,
               th.address
-       FROM shows s
-       JOIN movies m ON m.movie_id = s.movie_id
-       JOIN theatres th ON th.theatre_id = s.theatre_id
+       FROM public.shows s
+       JOIN public.movies m ON m.movie_id = s.movie_id
+       JOIN public.theatres th ON th.theatre_id = s.theatre_id
        WHERE s.show_id = $1`,
       [showId],
     );
@@ -41,8 +41,8 @@ showsRouter.get('/:showId/seats', async (req, res, next) => {
               se.seat_type,
               se.ticket_price::float8 AS ticket_price,
               (tk.ticket_id IS NOT NULL) AS is_booked
-       FROM seats se
-       LEFT JOIN tickets tk
+       FROM public.seats se
+       LEFT JOIN public.tickets tk
          ON tk.show_id = $1
         AND tk.seat_id = se.seat_id
         AND tk.ticket_status = 'Booked'

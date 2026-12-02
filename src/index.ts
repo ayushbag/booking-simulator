@@ -174,7 +174,7 @@ async function main(): Promise<number> {
 
     log(`Attempting booking: show=${show} seat=${seat} customer=${customer} status=Booked`);
     const result = await client.query<{ ticket_id: number; booked_at: string }>(
-      `INSERT INTO tickets (show_id, seat_id, moviegoer_id, ticket_status)
+      `INSERT INTO public.tickets (show_id, seat_id, moviegoer_id, ticket_status)
        VALUES ($1, $2, $3, 'Booked')
        RETURNING ticket_id, booked_at::text AS booked_at`,
       [show, seat, customer],

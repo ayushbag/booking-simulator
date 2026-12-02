@@ -34,9 +34,9 @@ async function createBooking(input: BookingInput): Promise<BookingRow> {
               th.theatre_name,
               th.city,
               th.address
-       FROM shows s
-       JOIN movies m ON m.movie_id = s.movie_id
-       JOIN theatres th ON th.theatre_id = s.theatre_id
+       FROM public.shows s
+       JOIN public.movies m ON m.movie_id = s.movie_id
+       JOIN public.theatres th ON th.theatre_id = s.theatre_id
        WHERE s.show_id = $1`,
       [input.showId],
     );
@@ -48,7 +48,7 @@ async function createBooking(input: BookingInput): Promise<BookingRow> {
 
     const seatResult = await client.query<Omit<SeatRow, 'is_booked'>>(
       `SELECT seat_id, seat_number, seat_type, ticket_price::float8 AS ticket_price
-       FROM seats
+       FROM public.seats
        WHERE seat_id = $1
          AND theatre_id = $2
          AND screen_no = $3`,
@@ -62,7 +62,7 @@ async function createBooking(input: BookingInput): Promise<BookingRow> {
 
     const moviegoerResult = await client.query<MoviegoerRow>(
       `SELECT moviegoer_id, moviegoer_name, phone, email
-       FROM moviegoers
+       FROM public.moviegoers
        WHERE moviegoer_id = $1`,
       [input.moviegoerId],
     );
@@ -85,7 +85,7 @@ async function createBooking(input: BookingInput): Promise<BookingRow> {
       ticket_status: string;
       booked_at: string;
     }>(
-      `INSERT INTO tickets (show_id, seat_id, moviegoer_id, ticket_status)
+      `INSERT INTO public.tickets (show_id, seat_id, moviegoer_id, ticket_status)
        VALUES ($1, $2, $3, 'Booked')
        RETURNING ticket_id,
                  ticket_status,
@@ -175,12 +175,12 @@ bookingsRouter.get('/:bookingId', async (req, res, next) => {
               mg.moviegoer_name,
               mg.email,
               mg.phone
-       FROM tickets tk
-       JOIN shows s ON s.show_id = tk.show_id
-       JOIN movies m ON m.movie_id = s.movie_id
-       JOIN theatres th ON th.theatre_id = s.theatre_id
-       JOIN seats se ON se.seat_id = tk.seat_id
-       JOIN moviegoers mg ON mg.moviegoer_id = tk.moviegoer_id
+       FROM public.tickets tk
+       JOIN public.shows s ON s.show_id = tk.show_id
+       JOIN public.movies m ON m.movie_id = s.movie_id
+       JOIN public.theatres th ON th.theatre_id = s.theatre_id
+       JOIN public.seats se ON se.seat_id = tk.seat_id
+       JOIN public.moviegoers mg ON mg.moviegoer_id = tk.moviegoer_id
        WHERE tk.ticket_id = $1`,
       [bookingId],
     );

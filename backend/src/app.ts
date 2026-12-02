@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import { config } from './config';
 import { pool } from './db';
 import { errorHandler } from './errors';
 import { bookingsRouter } from './routes/bookings';
@@ -7,7 +8,11 @@ import { moviegoersRouter } from './routes/moviegoers';
 import { moviesRouter } from './routes/movies';
 import { showsRouter } from './routes/shows';
 
-const ALLOWED_ORIGINS = new Set(['http://localhost:5173', 'http://127.0.0.1:5173']);
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  ...config.allowedOrigins,
+]);
 
 export function createApp(): express.Express {
   const app = express();
@@ -16,7 +21,7 @@ export function createApp(): express.Express {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || ALLOWED_ORIGINS.has(origin)) {
+        if (!origin || config.allowAnyOrigin || ALLOWED_ORIGINS.has(origin)) {
           callback(null, true);
           return;
         }

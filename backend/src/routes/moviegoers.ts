@@ -8,7 +8,7 @@ moviegoersRouter.get('/', async (_req, res, next) => {
   try {
     const result = await pool.query<MoviegoerRow>(
       `SELECT moviegoer_id, moviegoer_name, phone, email
-       FROM moviegoers
+       FROM public.moviegoers
        ORDER BY moviegoer_name`,
     );
 

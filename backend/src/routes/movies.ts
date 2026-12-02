@@ -14,8 +14,8 @@ moviesRouter.get('/', async (_req, res, next) => {
              m.language,
              m.duration_minutes,
              COUNT(DISTINCT s.show_id)::int AS show_count
-      FROM movies m
-      LEFT JOIN shows s ON s.movie_id = m.movie_id
+      FROM public.movies m
+      LEFT JOIN public.shows s ON s.movie_id = m.movie_id
       GROUP BY m.movie_id
       ORDER BY m.movie_title
     `);
@@ -32,7 +32,7 @@ moviesRouter.get('/:movieId/shows', async (req, res, next) => {
 
     const movieResult = await pool.query<MovieSummary>(
       `SELECT movie_id, movie_title, genre, language, duration_minutes
-       FROM movies
+       FROM public.movies
        WHERE movie_id = $1`,
       [movieId],
     );
@@ -53,12 +53,12 @@ moviesRouter.get('/:movieId/shows', async (req, res, next) => {
               th.address,
               COUNT(se.seat_id)::int AS total_seats,
               COUNT(se.seat_id) FILTER (WHERE tk.ticket_id IS NULL)::int AS available_seats
-       FROM shows s
-       JOIN theatres th ON th.theatre_id = s.theatre_id
-       LEFT JOIN seats se
+       FROM public.shows s
+       JOIN public.theatres th ON th.theatre_id = s.theatre_id
+       LEFT JOIN public.seats se
          ON se.theatre_id = s.theatre_id
         AND se.screen_no = s.screen_no
-       LEFT JOIN tickets tk
+       LEFT JOIN public.tickets tk
          ON tk.show_id = s.show_id
         AND tk.seat_id = se.seat_id
         AND tk.ticket_status = 'Booked'
